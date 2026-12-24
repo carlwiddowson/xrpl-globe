@@ -312,7 +312,7 @@ export class GlobeEngine {
       }
       this.surface = s ?? create2DSurface(this.surfaceCanvas, this.land);
     }
-    this.surface?.draw(v, this.basis);
+    this.surface?.draw(v, this.basis, this.time);
 
     const ctx = this.ctx;
     ctx.setTransform(v.scale, 0, 0, v.scale, 0, 0);
@@ -388,7 +388,7 @@ export class GlobeEngine {
       return;
     }
 
-    this.stroke(arc.ground, 'rgba(120,160,180,.22)', 0.85);
+    this.stroke(arc.ground, 'rgba(170,150,220,.22)', 0.85);
     const pa = project(arc.raised[0], this.view, this.basis);
     const pb = project(arc.raised[arc.raised.length - 1], this.view, this.basis);
     const grad = ctx.createLinearGradient(pa.x, pa.y, pb.x, pb.y);
@@ -465,13 +465,13 @@ export class GlobeEngine {
     ctx.translate(r.x, r.y);
     ctx.rotate(Math.atan2(r.y - v.y, r.x - v.x));
     ctx.scale(Math.max(0.32, r.z), 1);
-    ctx.fillStyle = 'rgba(65,154,255,.13)';
+    ctx.fillStyle = 'rgba(170,130,255,.13)';
     ctx.beginPath();
     ctx.arc(0, 0, C * 1.8, 0, 2 * Math.PI);
     ctx.fill();
     const pulse = this.reduced || this.paused ? 0.4 : (this.time * 0.58) % 1;
     const rings: [number, string, number][] = [
-      [C, '#e3f8ff', 1.5],
+      [C, '#f1eaff', 1.5],
       [C * 1.65, pal.marker, 1.15],
       [C * (2 + pulse * 0.9), pal.marker, 1.05],
     ];
@@ -484,7 +484,7 @@ export class GlobeEngine {
       ctx.stroke();
     });
     ctx.globalAlpha = 1;
-    ctx.fillStyle = m.loc.kind === 'known' ? '#ffffff' : '#8feaff';
+    ctx.fillStyle = m.loc.kind === 'known' ? '#ffffff' : '#c9b3ff';
     ctx.beginPath();
     ctx.arc(0, 0, C * 0.48, 0, 2 * Math.PI);
     ctx.fill();
@@ -501,14 +501,14 @@ export class GlobeEngine {
     if (labels.some((l) => box.x < l.x + l.w && box.x + box.w > l.x && box.y < l.y + l.h && box.y + box.h > l.y)) return;
     if (bx < 0 || bx + bw > v.width) return;
     labels.push(box);
-    ctx.fillStyle = 'rgba(2,17,28,.93)';
+    ctx.fillStyle = 'rgba(14,8,28,.93)';
     ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeStyle = m.loc.kind === 'known' ? '#f2c14e' : '#489bff';
+    ctx.strokeStyle = m.loc.kind === 'known' ? '#f2c14e' : '#9b7cf0';
     ctx.lineWidth = 1;
     if (m.loc.kind === 'hub') ctx.setLineDash([3, 2]);
     ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
     ctx.setLineDash([]);
-    ctx.fillStyle = '#83bfff';
+    ctx.fillStyle = '#c4b0ff';
     ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

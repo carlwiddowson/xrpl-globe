@@ -2,7 +2,7 @@ import type { Basis, View } from './math';
 import { basisMatrix } from './math';
 
 export interface GlobeSurface {
-  draw(view: View, basis: Basis): void;
+  draw(view: View, basis: Basis, time: number): void;
   kind: 'webgl' | '2d';
 }
 
@@ -14,6 +14,7 @@ function frag(derivatives: boolean): string {
     'precision highp float;',
     'uniform vec2 size,center;',
     'uniform float radius,dpr;',
+    'uniform float time;',
     'uniform mat3 basis;',
     'uniform sampler2D coast;',
     'const float pi=3.14159265359;',
@@ -23,6 +24,24 @@ function frag(derivatives: boolean): string {
     '  float error=abs(length(q/axes)-1.);',
     '  float width=(1.05/radius)*mix(.55,1.7,taper);',
     '  return (1.-smoothstep(width*.18,width*2.2,error))*taper;',
+    '}',
+    // Layered wave field on the sphere; its gradient gives the water surface normal.
+    'float waves(vec3 q,float t){',
+    '  float w=0.;',
+    '  w+=sin(dot(q,vec3( 17., 9., 13.))+t*0.90);',
+    '  w+=0.70*sin(dot(q,vec3(-12.,21., 8.))-t*0.70+1.3);',
+    '  w+=0.45*sin(dot(q,vec3(26.,-17.,22.))+t*1.30+2.1);',
+    '  w+=0.28*sin(dot(q,vec3(-34.,27.,-20.))-t*1.70);',
+    '  w+=0.18*sin(dot(q,vec3(45.,35., 40.))+t*2.20+0.7);',
+    '  return w;',
+    '}',
+    // Expanding ripple rings radiating from a few slowly drifting centres.
+    'float rippleRings(vec3 q,vec3 c,float t,float speed){',
+    '  float d=acos(clamp(dot(q,normalize(c)),-1.,1.));',
+    '  float phase=d*34.-t*speed;',
+    '  float ring=pow(.5+.5*sin(phase),6.);',
+    '  float fade=exp(-d*1.6)*smoothstep(0.,.25,d);',
+    '  return ring*fade;',
     '}',
     'void main(){',
     '  vec2 p=(vec2(gl_FragCoord.x/dpr,size.y-gl_FragCoord.y/dpr)-center)/radius;',
@@ -39,18 +58,22 @@ function frag(derivatives: boolean): string {
     '    float orbit2=orbitalRing(p+vec2(.035,-.05),-.35,vec2(1.36,.57),.3+.7*(1.-aspectLight));',
     '    float orbitalAlpha=.43*orbit1+.37*orbit2;',
     '    if(alpha+orbitalAlpha<.001)discard;',
-    '    vec3 tint=mix(vec3(.07,.27,.38),vec3(.44,.76,.86),aspectLight);',
-    '    vec3 halo=mix(tint,vec3(.12,.38,.42),orbitalAlpha/(alpha+orbitalAlpha));',
+    // Violet atmosphere, lilac orbital rings.
+    '    vec3 tint=mix(vec3(.20,.09,.40),vec3(.66,.50,.95),aspectLight);',
+    '    vec3 halo=mix(tint,vec3(.40,.26,.70),orbitalAlpha/(alpha+orbitalAlpha));',
     '    float opacity=min(1.,alpha+orbitalAlpha);',
     '    gl_FragColor=vec4(halo,opacity);return;',
     '  }',
     '  float z=sqrt(max(0.,1.-dot(p,p)));',
-    '  vec3 n=normalize(basis*vec3(p.x,-p.y,z));',
+    '  vec3 viewN=vec3(p.x,-p.y,z);',
+    '  vec3 n=normalize(basis*viewN);',
     '  vec2 uv=vec2(atan(n.x,n.z)/(2.*pi)+.5,.5-asin(n.y)/pi);',
     '  float edge=1.-z;',
     '  float lighting=pow(aspectLight,2.0);',
-    '  vec3 ocean=mix(vec3(.008,.035,.048),vec3(.018,.071,.087),.45+.29*n.y+.18*n.z);',
-    '  ocean+=vec3(.030,.094,.115)*edge*lighting;',
+    // Ocean: midnight indigo-violet in shadow, royal amethyst / plum toward the light.
+    '  vec3 ocean=mix(vec3(.030,.012,.075),vec3(.115,.045,.250),.45+.29*n.y+.18*n.z);',
+    '  ocean=mix(ocean,vec3(.215,.095,.420),lighting*.55);',
+    '  ocean+=vec3(.070,.040,.150)*edge*lighting;',
     '  float field=sin(4.5*n.x+2.4*n.y+1.7*sin(4.1*n.z))+',
     '              .74*cos(6.8*n.y-2.9*n.z+1.3*sin(3.2*n.x))+',
     '              .24*sin(12.*n.z+4.5*n.y+1.8*cos(n.x*9.))+',
@@ -58,7 +81,38 @@ function frag(derivatives: boolean): string {
     '  float spacing=field*2.15;',
     '  float contourWidth=' + (derivatives ? 'clamp(fwidth(spacing)*dpr*.65,.001,.20)' : '.016') + ';',
     '  float contour=1.-smoothstep(contourWidth*.15,contourWidth,abs(fract(spacing)-.5));',
-    '  vec3 color=ocean+vec3(.052,.146,.158)*contour*(.60+.40*lighting)*smoothstep(.01,.19,z);',
+    '  vec3 color=ocean+vec3(.120,.080,.230)*contour*(.60+.40*lighting)*smoothstep(.01,.19,z);',
+    // Land coverage at this pixel (used to keep ripples off the continents).
+    '  float landHere=texture2D(coast,uv).r;',
+    '  float water=1.-smoothstep(.35,.65,landHere);',
+    // Ripples: wave normal from finite differences of the wave field, in view space.
+    '  vec3 q=n;',
+    '  float e=0.012;',
+    '  float w0=waves(q,time);',
+    '  vec3 tx=normalize(cross(abs(q.y)<.95?vec3(0.,1.,0.):vec3(1.,0.,0.),q));',
+    '  vec3 ty=cross(q,tx);',
+    '  float wx=waves(normalize(q+tx*e),time);',
+    '  float wy=waves(normalize(q+ty*e),time);',
+    '  vec3 worldGrad=(tx*(wx-w0)+ty*(wy-w0))/e;',
+    // basis rows map world -> view (right, up, fwd).
+    '  vec3 viewGrad=vec3(dot(basis[0],worldGrad),dot(basis[1],worldGrad),dot(basis[2],worldGrad));',
+    '  viewGrad-=viewN*dot(viewGrad,viewN);',
+    '  vec3 wn=normalize(viewN-viewGrad*0.012);',
+    '  vec3 L=normalize(vec3(-.55,.60,.58));',
+    '  vec3 Hv=normalize(L+vec3(0.,0.,1.));',
+    '  float diff=clamp(dot(wn,L),0.,1.);',
+    '  float spec=pow(clamp(dot(wn,Hv),0.,1.),90.);',
+    '  float crest=smoothstep(.6,2.2,w0);',
+    // Caustic-like interference shimmer.
+    '  float caustic=pow(abs(sin(w0*1.7+time*.35)*cos(dot(q,vec3(17.,-13.,9.))-time*.8)),6.);',
+    '  float rings=rippleRings(q,vec3(.35,.25,.90),time,1.6)',
+    '             +rippleRings(q,vec3(-.80,-.30,.50),time,1.25)',
+    '             +rippleRings(q,vec3(.55,-.65,-.45),time,1.9);',
+    '  float rippleShade=(diff-.55)*.55+crest*.35;',
+    '  vec3 waterAdd=vec3(.26,.15,.52)*rippleShade+vec3(.62,.46,1.)*rings*.42+vec3(.55,.40,.95)*caustic*.35;',
+    '  color+=waterAdd*water*(.50+.40*lighting+.15)*smoothstep(.0,.12,z);',
+    '  color+=vec3(.92,.86,1.)*spec*water*.55*(.35+.65*lighting);',
+    // Dot-matrix land: muted lavender-slate to crisp lilac-white.
     '  float row=floor(uv.y*248.);',
     '  float count=max(4.,floor(496.*sin((row+.5)*pi/248.)+.5));',
     '  vec2 cell=vec2(uv.x*count+mod(row,2.)*.5,uv.y*248.);',
@@ -66,14 +120,15 @@ function frag(derivatives: boolean): string {
     '  vec2 sampleUV=uv-offset/vec2(count,248.);',
     '  float land=texture2D(coast,sampleUV).r;',
     '  float dots=(1.-smoothstep(.13,.255,length(offset)))*land;',
-    '  float facingLight=dot(vec3(p.x,-p.y,z),normalize(vec3(-.75,.54,.16)));',
+    '  float facingLight=dot(viewN,normalize(vec3(-.75,.54,.16)));',
     '  float sparkle=.5+.5*sin(dot(floor(cell),vec2(18.37,6.79)));',
-    '  vec3 dotColor=mix(vec3(.31,.47,.52),vec3(.82,.94,.94),clamp(.30+.48*facingLight+.21*sparkle,0.,1.));',
+    '  vec3 dotColor=mix(vec3(.42,.36,.56),vec3(.93,.89,1.),clamp(.30+.48*facingLight+.21*sparkle,0.,1.));',
     '  color=mix(color,dotColor,dots);',
+    // Lilac rim glow and near-white glint.
     '  float rim=pow(edge,2.4)*(.18+1.55*lighting);',
-    '  color=mix(color,vec3(.43,.77,.85),clamp(rim,0.,1.));',
+    '  color=mix(color,vec3(.70,.56,.98),clamp(rim,0.,1.));',
     '  float glint=pow(edge,4.7)*(.15+2.1*pow(aspectLight,3.8));',
-    '  color=mix(color,vec3(.92,.99,1.),clamp(glint,0.,1.));',
+    '  color=mix(color,vec3(.97,.94,1.),clamp(glint,0.,1.));',
     '  gl_FragColor=vec4(color,1.);',
     '}',
   ].join('\n');
@@ -130,12 +185,12 @@ export function createWebGLSurface(canvas: HTMLCanvasElement, land: HTMLImageEle
   else land.addEventListener('load', upload, { once: true });
 
   const u = Object.fromEntries(
-    ['size', 'center', 'radius', 'dpr', 'basis'].map((n) => [n, gl.getUniformLocation(program, n)]),
+    ['size', 'center', 'radius', 'dpr', 'basis', 'time'].map((n) => [n, gl.getUniformLocation(program, n)]),
   );
 
   return {
     kind: 'webgl',
-    draw(view, basis) {
+    draw(view, basis, time) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -144,6 +199,7 @@ export function createWebGLSurface(canvas: HTMLCanvasElement, land: HTMLImageEle
       gl.uniform1f(u.radius, view.radius);
       gl.uniform1f(u.dpr, view.scale);
       gl.uniformMatrix3fv(u.basis, false, basisMatrix(basis));
+      gl.uniform1f(u.time, time);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
   };
@@ -180,7 +236,8 @@ export function create2DSurface(canvas: HTMLCanvasElement, land: HTMLImageElemen
 
   return {
     kind: '2d',
-    draw(view, basis) {
+    draw(view, basis, time) {
+      void time;
       ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
       ctx.clearRect(0, 0, view.width, view.height);
       ctx.save();
@@ -192,14 +249,14 @@ export function create2DSurface(canvas: HTMLCanvasElement, land: HTMLImageElemen
         ctx.beginPath();
         ctx.ellipse(0, 0, view.radius * ax, view.radius * ay, rot, 0, 2 * Math.PI);
         ctx.lineWidth = 1.15;
-        ctx.strokeStyle = 'rgba(88,178,182,.27)';
+        ctx.strokeStyle = 'rgba(168,132,230,.28)';
         ctx.stroke();
       }
       const halo = ctx.createRadialGradient(0, 0, view.radius, 0, 0, view.radius * 1.17);
-      halo.addColorStop(0, 'rgba(97,176,188,.19)');
-      halo.addColorStop(0.53, 'rgba(62,119,139,.025)');
-      halo.addColorStop(0.96, 'rgba(73,132,149,.14)');
-      halo.addColorStop(1, 'rgba(89,165,184,0)');
+      halo.addColorStop(0, 'rgba(150,110,230,.20)');
+      halo.addColorStop(0.53, 'rgba(100,70,170,.03)');
+      halo.addColorStop(0.96, 'rgba(130,95,200,.15)');
+      halo.addColorStop(1, 'rgba(150,120,220,0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(0, 0, view.radius * 1.17, 0, 2 * Math.PI);
@@ -214,16 +271,16 @@ export function create2DSurface(canvas: HTMLCanvasElement, land: HTMLImageElemen
         view.y,
         view.radius,
       );
-      body.addColorStop(0, '#041114');
-      body.addColorStop(0.87, '#07181d');
-      body.addColorStop(0.963, '#224b57');
-      body.addColorStop(1, '#a4dae5');
+      body.addColorStop(0, '#0b0618');
+      body.addColorStop(0.87, '#150b2b');
+      body.addColorStop(0.963, '#3d2470');
+      body.addColorStop(1, '#cdb6ff');
       ctx.fillStyle = body;
       ctx.beginPath();
       ctx.arc(view.x, view.y, view.radius, 0, 2 * Math.PI);
       ctx.fill();
 
-      ctx.fillStyle = '#8caaad';
+      ctx.fillStyle = '#b3a6d6';
       ctx.beginPath();
       const r = Math.max(0.55, view.radius * 0.002);
       for (const p of dots) {
