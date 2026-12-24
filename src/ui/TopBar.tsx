@@ -25,9 +25,9 @@ export function TopBar() {
     <header className="topbar">
       <div className="brand">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="#c4b0ff" strokeWidth="1.5" />
-          <ellipse cx="12" cy="12" rx="9" ry="3.6" fill="none" stroke="#9b7cf0" strokeWidth="1" transform="rotate(-25 12 12)" />
-          <circle cx="12" cy="12" r="2" fill="#8b5cf6" />
+          <circle cx="12" cy="12" r="9" fill="none" stroke="#8fb7ff" strokeWidth="1.5" />
+          <ellipse cx="12" cy="12" rx="9" ry="3.6" fill="none" stroke="#489bff" strokeWidth="1" transform="rotate(-25 12 12)" />
+          <circle cx="12" cy="12" r="2" fill="#4a9aff" />
         </svg>
         <span>XRPL GLOBE</span>
       </div>

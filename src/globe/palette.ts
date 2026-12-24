@@ -12,10 +12,7 @@ export interface ArcPalette {
   marker: string;
 }
 
-/**
- * Direct keeps Waybill's signature blue; other categories get distinct hues.
- * Escrow is amber-orange so it stays distinct from the purple oceans.
- */
+/** Direct keeps Waybill's signature blue; other categories get distinct hues. */
 export const PALETTE: Record<Category, ArcPalette> = {
   direct: {
     ui: '#4a9aff',
@@ -48,14 +45,14 @@ export const PALETTE: Record<Category, ArcPalette> = {
     marker: '#3fe0d0',
   },
   escrow: {
-    ui: '#ff9a4d',
-    start: '#e0701f',
-    mid: '#ffc38f',
-    end: '#ea7c2c',
-    glow: 'rgba(255,140,60,.16)',
-    trail: '#ffcfa6',
-    head: '#fff4ea',
-    marker: '#ff9a4d',
+    ui: '#a98bff',
+    start: '#7a55e6',
+    mid: '#cdb9ff',
+    end: '#8462ee',
+    glow: 'rgba(150,110,255,.16)',
+    trail: '#d3c2ff',
+    head: '#f6f1ff',
+    marker: '#a98bff',
   },
   dex: {
     ui: '#5fdc7a',
