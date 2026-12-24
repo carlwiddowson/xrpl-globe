@@ -56,11 +56,11 @@ function frag(derivatives: boolean): string {
     '    float alpha=aura*(.045+.31*pow(aspectLight,2.))+glass*(.055+.15*aspectLight)+shell*(.055+.09*aspectLight);',
     '    float orbit1=orbitalRing(p+vec2(.014,.027),.52,vec2(1.42,.50),.4+.6*aspectLight);',
     '    float orbit2=orbitalRing(p+vec2(.035,-.05),-.35,vec2(1.36,.57),.3+.7*(1.-aspectLight));',
-    '    float orbitalAlpha=.43*orbit1+.37*orbit2;',
+    '    float orbitalAlpha=.36*orbit1+.31*orbit2;',
     '    if(alpha+orbitalAlpha<.001)discard;',
     // Violet atmosphere, lilac orbital rings.
-    '    vec3 tint=mix(vec3(.20,.09,.40),vec3(.66,.50,.95),aspectLight);',
-    '    vec3 halo=mix(tint,vec3(.40,.26,.70),orbitalAlpha/(alpha+orbitalAlpha));',
+    '    vec3 tint=mix(vec3(.14,.07,.30),vec3(.52,.38,.82),aspectLight);',
+    '    vec3 halo=mix(tint,vec3(.34,.22,.62),orbitalAlpha/(alpha+orbitalAlpha));',
     '    float opacity=min(1.,alpha+orbitalAlpha);',
     '    gl_FragColor=vec4(halo,opacity);return;',
     '  }',
@@ -71,9 +71,9 @@ function frag(derivatives: boolean): string {
     '  float edge=1.-z;',
     '  float lighting=pow(aspectLight,2.0);',
     // Ocean: midnight indigo-violet in shadow, royal amethyst / plum toward the light.
-    '  vec3 ocean=mix(vec3(.030,.012,.075),vec3(.115,.045,.250),.45+.29*n.y+.18*n.z);',
-    '  ocean=mix(ocean,vec3(.215,.095,.420),lighting*.55);',
-    '  ocean+=vec3(.070,.040,.150)*edge*lighting;',
+    '  vec3 ocean=mix(vec3(.007,.003,.020),vec3(.020,.009,.052),.45+.29*n.y+.18*n.z);',
+    '  ocean=mix(ocean,vec3(.048,.022,.112),lighting*.55);',
+    '  ocean+=vec3(.030,.016,.070)*edge*lighting;',
     '  float field=sin(4.5*n.x+2.4*n.y+1.7*sin(4.1*n.z))+',
     '              .74*cos(6.8*n.y-2.9*n.z+1.3*sin(3.2*n.x))+',
     '              .24*sin(12.*n.z+4.5*n.y+1.8*cos(n.x*9.))+',
@@ -81,7 +81,7 @@ function frag(derivatives: boolean): string {
     '  float spacing=field*2.15;',
     '  float contourWidth=' + (derivatives ? 'clamp(fwidth(spacing)*dpr*.65,.001,.20)' : '.016') + ';',
     '  float contour=1.-smoothstep(contourWidth*.15,contourWidth,abs(fract(spacing)-.5));',
-    '  vec3 color=ocean+vec3(.120,.080,.230)*contour*(.60+.40*lighting)*smoothstep(.01,.19,z);',
+    '  vec3 color=ocean+vec3(.050,.032,.105)*contour*(.60+.40*lighting)*smoothstep(.01,.19,z);',
     // Land coverage at this pixel (used to keep ripples off the continents).
     '  float landHere=texture2D(coast,uv).r;',
     '  float water=1.-smoothstep(.35,.65,landHere);',
@@ -109,9 +109,9 @@ function frag(derivatives: boolean): string {
     '             +rippleRings(q,vec3(-.80,-.30,.50),time,1.25)',
     '             +rippleRings(q,vec3(.55,-.65,-.45),time,1.9);',
     '  float rippleShade=(diff-.55)*.55+crest*.35;',
-    '  vec3 waterAdd=vec3(.26,.15,.52)*rippleShade+vec3(.62,.46,1.)*rings*.42+vec3(.55,.40,.95)*caustic*.35;',
-    '  color+=waterAdd*water*(.50+.40*lighting+.15)*smoothstep(.0,.12,z);',
-    '  color+=vec3(.92,.86,1.)*spec*water*.55*(.35+.65*lighting);',
+    '  vec3 waterAdd=vec3(.16,.09,.34)*rippleShade+vec3(.50,.36,.90)*rings*.26+vec3(.45,.32,.85)*caustic*.20;',
+    '  color+=waterAdd*water*(.45+.40*lighting+.15)*smoothstep(.0,.12,z);',
+    '  color+=vec3(.88,.82,1.)*spec*water*.30*(.35+.65*lighting);',
     // Dot-matrix land: muted lavender-slate to crisp lilac-white.
     '  float row=floor(uv.y*248.);',
     '  float count=max(4.,floor(496.*sin((row+.5)*pi/248.)+.5));',
@@ -125,9 +125,9 @@ function frag(derivatives: boolean): string {
     '  vec3 dotColor=mix(vec3(.42,.36,.56),vec3(.93,.89,1.),clamp(.30+.48*facingLight+.21*sparkle,0.,1.));',
     '  color=mix(color,dotColor,dots);',
     // Lilac rim glow and near-white glint.
-    '  float rim=pow(edge,2.4)*(.18+1.55*lighting);',
-    '  color=mix(color,vec3(.70,.56,.98),clamp(rim,0.,1.));',
-    '  float glint=pow(edge,4.7)*(.15+2.1*pow(aspectLight,3.8));',
+    '  float rim=pow(edge,2.4)*(.14+1.25*lighting);',
+    '  color=mix(color,vec3(.60,.46,.90),clamp(rim,0.,1.));',
+    '  float glint=pow(edge,4.7)*(.10+1.7*pow(aspectLight,3.8));',
     '  color=mix(color,vec3(.97,.94,1.),clamp(glint,0.,1.));',
     '  gl_FragColor=vec4(color,1.);',
     '}',
@@ -253,7 +253,7 @@ export function create2DSurface(canvas: HTMLCanvasElement, land: HTMLImageElemen
         ctx.stroke();
       }
       const halo = ctx.createRadialGradient(0, 0, view.radius, 0, 0, view.radius * 1.17);
-      halo.addColorStop(0, 'rgba(150,110,230,.20)');
+      halo.addColorStop(0, 'rgba(120,85,200,.15)');
       halo.addColorStop(0.53, 'rgba(100,70,170,.03)');
       halo.addColorStop(0.96, 'rgba(130,95,200,.15)');
       halo.addColorStop(1, 'rgba(150,120,220,0)');
@@ -271,10 +271,10 @@ export function create2DSurface(canvas: HTMLCanvasElement, land: HTMLImageElemen
         view.y,
         view.radius,
       );
-      body.addColorStop(0, '#0b0618');
-      body.addColorStop(0.87, '#150b2b');
-      body.addColorStop(0.963, '#3d2470');
-      body.addColorStop(1, '#cdb6ff');
+      body.addColorStop(0, '#05030c');
+      body.addColorStop(0.87, '#0a0616');
+      body.addColorStop(0.963, '#241548');
+      body.addColorStop(1, '#9d84dc');
       ctx.fillStyle = body;
       ctx.beginPath();
       ctx.arc(view.x, view.y, view.radius, 0, 2 * Math.PI);
