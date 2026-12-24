@@ -1,0 +1,34 @@
+{
+  "$comment": "Issuers and tokens treated as real-world assets (RWA). Match is by issuer address plus currency, or by mptIssuanceId. Add new entries after verifying the issuer on-ledger (account_info Domain) and from the issuer's own documentation.",
+  "entries": [
+    {
+      "name": "Ripple USD (RLUSD)",
+      "kind": "regulated stablecoin",
+      "issuer": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De",
+      "currency": "RLUSD",
+      "source": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+    },
+    {
+      "name": "OpenEden TBILL",
+      "kind": "tokenized US Treasuries",
+      "issuer": "rTBLjLp1sWxCrMPjKruhaDrEB61wy4X36",
+      "currency": "TBILL",
+      "source": "https://openeden.com/ (on-ledger Domain)"
+    },
+    {
+      "name": "Ondo OUSG",
+      "kind": "tokenized US Treasuries",
+      "issuer": "roUSG6gvxKGBcgGVXhPKHEgy4YyDfiSi3",
+      "currency": "OUSG",
+      "source": "https://ondo.finance/ousg (on-ledger Domain)"
+    },
+    {
+      "name": "Ondo OUSG (second issuer)",
+      "kind": "tokenized US Treasuries",
+      "issuer": "rHuiXXjHLpMP8ZE9sSQU5aADQVWDwv6h5p",
+      "currency": "OUSG",
+      "source": "https://x.com/RippleXDev/status/1932691809333096810 (on-ledger Domain ondo.finance)"
+    }
+  ],
+  "accounts": []
+}

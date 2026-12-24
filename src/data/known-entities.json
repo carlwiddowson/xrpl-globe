@@ -1,0 +1,9 @@
+{
+  "$comment": "XRPL addresses mapped to real-world locations. Only addresses whose owner publicly identifies them belong here; everything else is placed on a deterministic approximate hub. RWA registry issuers are added automatically.",
+  "entities": [
+    { "address": "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De", "name": "Ripple (RLUSD issuer)", "city": "San Francisco", "code": "SFO", "lat": 37.79, "lon": -122.4 },
+    { "address": "rTBLjLp1sWxCrMPjKruhaDrEB61wy4X36", "name": "OpenEden (TBILL issuer)", "city": "Singapore", "code": "SIN", "lat": 1.29, "lon": 103.85 },
+    { "address": "roUSG6gvxKGBcgGVXhPKHEgy4YyDfiSi3", "name": "Ondo Finance (OUSG issuer)", "city": "New York", "code": "NYC", "lat": 40.71, "lon": -74.01 },
+    { "address": "rHuiXXjHLpMP8ZE9sSQU5aADQVWDwv6h5p", "name": "Ondo Finance (OUSG issuer)", "city": "New York", "code": "NYC", "lat": 40.71, "lon": -74.01 }
+  ]
+}
