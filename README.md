@@ -1,5 +1,7 @@
 # XRPL Globe
 
+**Live demo:** https://carlwiddowson.github.io/xrpl-globe/
+
 Live XRP Ledger transactions drawn as glowing arcs on an interactive dotted globe, filterable by **RWA**, **Token**, **Escrow**, **Direct**, **DEX / AMM** and **NFT**.
 
 The look is inspired by the globe on [waybill.network](https://waybill.network/): a dark teal sphere with a dot-matrix landmass, contour lines, a cyan rim glow, a thin glass shell and two tilted orbital rings, with comet-trail arcs and pulsing endpoint markers on top. The renderer is written from scratch (a WebGL fragment shader plus a 2D canvas overlay); no globe library is used, and no Waybill assets are included.
